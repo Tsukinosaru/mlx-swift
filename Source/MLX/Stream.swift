@@ -86,14 +86,15 @@ public final class Stream: @unchecked Sendable, Equatable {
     public static let gpu = Stream(mlx_default_gpu_stream_new())
     public static let cpu = Stream(mlx_default_cpu_stream_new())
 
-    @TaskLocal static var defaultStream: Stream?
+    static let _defaultStreamLocal = TaskLocal<Stream?>(wrappedValue: nil)
+    static var defaultStream: Stream? { _defaultStreamLocal.get() }
 
     /// Set the ``StreamOrDevice/default`` scoped to a Task.
     public static func withNewDefaultStream<R>(device: Device? = nil, _ body: () throws -> R)
         rethrows -> R
     {
         let device = device ?? Device.defaultDevice()
-        return try $defaultStream.withValue(Stream(device), operation: body)
+        return try _defaultStreamLocal.withValue(Stream(device), operation: body)
     }
 
     /// Set the ``StreamOrDevice/default`` scoped to a Task.
@@ -101,7 +102,7 @@ public final class Stream: @unchecked Sendable, Equatable {
         device: Device? = nil, _ body: () async throws -> R
     ) async rethrows -> R {
         let device = device ?? Device.defaultDevice()
-        return try await $defaultStream.withValue(Stream(device), operation: body)
+        return try await _defaultStreamLocal.withValue(Stream(device), operation: body)
     }
 
     init(_ ctx: mlx_stream) {

@@ -98,7 +98,8 @@ public final class Device: @unchecked Sendable, Equatable {
         static var _defaultDevice: Device?
     #endif
 
-    @TaskLocal static var _tlDefaultDevice = _resolveGlobalDefaultDevice()
+    static let _tlDefaultDeviceLocal = TaskLocal<Device>(wrappedValue: _resolveGlobalDefaultDevice())
+    static var _tlDefaultDevice: Device { _tlDefaultDeviceLocal.get() }
 
     private static func _resolveGlobalDefaultDevice() -> Device {
         _lock.withLock {
@@ -118,14 +119,14 @@ public final class Device: @unchecked Sendable, Equatable {
     static public func withDefaultDevice<R>(
         _ device: Device, _ body: () throws -> R
     ) rethrows -> R {
-        try $_tlDefaultDevice.withValue(device, operation: body)
+        try _tlDefaultDeviceLocal.withValue(device, operation: body)
     }
 
     /// Use a device scoped to a task.
     static public func withDefaultDevice<R>(
         _ device: Device, _ body: () async throws -> R
     ) async rethrows -> R {
-        try await $_tlDefaultDevice.withValue(device, operation: body)
+        try await _tlDefaultDeviceLocal.withValue(device, operation: body)
     }
 
     /// Return the current default stream.

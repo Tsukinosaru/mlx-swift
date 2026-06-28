@@ -287,7 +287,8 @@ private func errorHandlerTrampoline(message: UnsafePointer<CChar>?, data: Unsafe
 private final class ErrorHandler: @unchecked Sendable {
 
     /// task local error handler stack, if any
-    @TaskLocal static var errorHandler: [@Sendable (String) -> Void] = []
+    static let _errorHandlerLocal = TaskLocal<[@Sendable (String) -> Void]>(wrappedValue: [])
+    static var errorHandler: [@Sendable (String) -> Void] { _errorHandlerLocal.get() }
 
     /// the global handler, if any -- this is called if there is no task local error handler
     let lock = NSLock()
@@ -338,7 +339,7 @@ private final class ErrorHandler: @unchecked Sendable {
     public func withErrorHandler<R>(
         _ handler: @escaping @Sendable (String) -> Void, _ body: () throws -> R
     ) rethrows -> R {
-        try ErrorHandler.$errorHandler.withValue(ErrorHandler.errorHandler + [handler]) {
+        try ErrorHandler._errorHandlerLocal.withValue(ErrorHandler.errorHandler + [handler]) {
             try body()
         }
     }
@@ -346,7 +347,7 @@ private final class ErrorHandler: @unchecked Sendable {
     public func withErrorHandler<R>(
         _ handler: @escaping @Sendable (String) -> Void, _ body: () async throws -> R
     ) async rethrows -> R {
-        try await ErrorHandler.$errorHandler.withValue(ErrorHandler.errorHandler + [handler]) {
+        try await ErrorHandler._errorHandlerLocal.withValue(ErrorHandler.errorHandler + [handler]) {
             try await body()
         }
     }

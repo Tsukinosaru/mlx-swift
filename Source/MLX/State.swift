@@ -77,8 +77,8 @@ extension MLXRandom {
     public static let globalState = RandomState()
 
     /// See ``withRandomState(_:body:)`` and ``resolve(key:)``
-    @TaskLocal
-    static fileprivate var taskLocalRandomState: MLXRandom.RandomState?
+    static fileprivate let _taskLocalRandomStateLocal = TaskLocal<MLXRandom.RandomState?>(wrappedValue: nil)
+    static fileprivate var taskLocalRandomState: MLXRandom.RandomState? { _taskLocalRandomStateLocal.get() }
 
 }  // MLXRandom
 
@@ -97,12 +97,12 @@ public func resolve(key: RandomStateOrKey?) -> MLXArray {
 
 /// Use the given ``MLXRandom/RandomState`` scoped to the current task and body.
 public func withRandomState<R>(_ state: MLXRandom.RandomState, body: () throws -> R) rethrows -> R {
-    try MLXRandom.$taskLocalRandomState.withValue(state, operation: body)
+    try MLXRandom._taskLocalRandomStateLocal.withValue(state, operation: body)
 }
 
 /// Use the given ``MLXRandom/RandomState`` scoped to the current task and body.
 public func withRandomState<R>(_ state: MLXRandom.RandomState, body: () async throws -> R)
     async rethrows -> R
 {
-    try await MLXRandom.$taskLocalRandomState.withValue(state, operation: body)
+    try await MLXRandom._taskLocalRandomStateLocal.withValue(state, operation: body)
 }
